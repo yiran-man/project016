@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>石头剪刀布</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        @keyframes bounce-in {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        @keyframes shake-choice {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-20px) rotate(-10deg); }
+            75% { transform: translateY(20px) rotate(10deg); }
+        }
+        
+        @keyframes glow-win {
+            0%, 100% { box-shadow: 0 0 20px rgba(74, 222, 128, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(74, 222, 128, 0.8); }
+        }
+        
+        @keyframes glow-lose {
+            0%, 100% { box-shadow: 0 0 20px rgba(233, 69, 96, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(233, 69, 96, 0.8); }
+        }
+        
+        @keyframes glow-draw {
+            0%, 100% { box-shadow: 0 0 20px rgba(251, 191, 36, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(251, 191, 36, 0.8); }
+        }
+        
+        .shake-animation {
+            animation: shake-choice 0.5s ease-in-out 3;
+        }
+        
+        .bounce-in {
+            animation: bounce-in 0.5s ease-out;
+        }
+        
+        .glow-win {
+            animation: glow-win 1s ease-in-out infinite;
+            background: rgba(74, 222, 128, 0.2) !important;
+        }
+        
+        .glow-lose {
+            animation: glow-lose 1s ease-in-out infinite;
+            background: rgba(233, 69, 96, 0.2) !important;
+        }
+        
+        .glow-draw {
+            animation: glow-draw 1s ease-in-out infinite;
+            background: rgba(251, 191, 36, 0.2) !important;
+        }
+        
+        .choice-icon {
+            font-size: 5rem;
+            display: inline-block;
+            transition: transform 0.3s ease;
+        }
+        
+        .vs-text {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent);
+            align-self: center;
+        }
+        
+        .game-title {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .game-title h2 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        
+        .score-board {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin: 20px 0 30px;
+        }
+        
+        .score-item {
+            text-align: center;
+            padding: 15px 25px;
+            background: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            min-width: 80px;
+        }
+        
+        .score-item.wins .score-value {
+            color: var(--success);
+        }
+        
+        .score-item.losses .score-value {
+            color: var(--accent);
+        }
+        
+        .score-item.draws .score-value {
+            color: var(--warning);
+        }
+        
+        .score-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            display: block;
+        }
+        
+        .score-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        
+        .choice-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 30px 0;
+        }
+        
+        .choice-btn {
+            width: 120px;
+            height: 120px;
+            font-size: 4rem;
+            border: none;
+            border-radius: 50%;
+            background: var(--bg-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .choice-btn:hover {
+            background: var(--accent);
+            transform: scale(1.1);
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.4);
+        }
+        
+        .choice-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .result-area {
+            text-align: center;
+            margin: 30px 0;
+        }
+        
+        .choices-show {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            margin: 20px 0;
+        }
+        
+        .player-box, .computer-box {
+            text-align: center;
+            padding: 20px;
+            background: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            min-width: 150px;
+        }
+        
+        .player-box h4, .computer-box h4 {
+            margin-bottom: 15px;
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+        
+        .result-text {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: var(--border-radius);
+        }
+        
+        .result-text.win {
+            color: var(--success);
+            background: rgba(74, 222, 128, 0.1);
+        }
+        
+        .result-text.lose {
+            color: var(--accent);
+            background: rgba(233, 69, 96, 0.1);
+        }
+        
+        .result-text.draw {
+            color: var(--warning);
+            background: rgba(251, 191, 36, 0.1);
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .choice-buttons {
+                gap: 15px;
+            }
+            
+            .choice-btn {
+                width: 90px;
+                height: 90px;
+                font-size: 3rem;
+            }
+            
+            .score-board {
+                gap: 20px;
+            }
+            
+            .score-item {
+                padding: 10px 15px;
+                min-width: 70px;
+            }
+            
+            .score-value {
+                font-size: 2rem;
+            }
+            
+            .choices-show {
+                gap: 15px;
+            }
+            
+            .player-box, .computer-box {
+                min-width: 100px;
+                padding: 15px;
+            }
+            
+            .choice-icon {
+                font-size: 3.5rem;
+            }
+            
+            .vs-text {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-btn">← 返回主页</a>
+        
+        <div class="game-container animate-fadeIn">
+            <div class="game-title">
+                <h2>✊✌️🖐️ 石头剪刀布</h2>
+                <p style="color: var(--text-secondary);">选择你的出招，与电脑对战！</p>
+            </div>
+            
+            <div class="score-board">
+                <div class="score-item wins">
+                    <span class="score-value" id="wins">0</span>
+                    <span class="score-label">胜利</span>
+                </div>
+                <div class="score-item draws">
+                    <span class="score-value" id="draws">0</span>
+                    <span class="score-label">平局</span>
+                </div>
+                <div class="score-item losses">
+                    <span class="score-value" id="losses">0</span>
+                    <span class="score-label">失败</span>
+                </div>
+            </div>
+            
+            <div class="choice-buttons">
+                <button class="choice-btn" data-choice="rock" title="石头">✊</button>
+                <button class="choice-btn" data-choice="paper" title="布">🖐️</button>
+                <button class="choice-btn" data-choice="scissors" title="剪刀">✌️</button>
+            </div>
+            
+            <div class="result-area" id="result-area">
+                <p style="color: var(--text-secondary);">选择石头、剪刀或布开始游戏</p>
+            </div>
+            
+            <div class="controls">
+                <button class="btn btn-secondary" id="reset-btn">重置分数</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const choices = ['rock', 'paper', 'scissors'];
+        const choiceEmojis = {
+            rock: '✊',
+            paper: '🖐️',
+            scissors: '✌️'
+        };
+        const choiceNames = {
+            rock: '石头',
+            paper: '布',
+            scissors: '剪刀'
+        };
+        
+        let wins = 0;
+        let losses = 0;
+        let draws = 0;
+        let isPlaying = false;
+        
+        const winsDisplay = document.getElementById('wins');
+        const drawsDisplay = document.getElementById('draws');
+        const lossesDisplay = document.getElementById('losses');
+        const resultArea = document.getElementById('result-area');
+        const resetBtn = document.getElementById('reset-btn');
+        const choiceButtons = document.querySelectorAll('.choice-btn');
+        
+        function getComputerChoice() {
+            const randomIndex = Math.floor(Math.random() * choices.length);
+            return choices[randomIndex];
+        }
+        
+        function determineWinner(playerChoice, computerChoice) {
+            if (playerChoice === computerChoice) {
+                return 'draw';
+            }
+            
+            if (
+                (playerChoice === 'rock' && computerChoice === 'scissors') ||
+                (playerChoice === 'paper' && computerChoice === 'rock') ||
+                (playerChoice === 'scissors' && computerChoice === 'paper')
+            ) {
+                return 'win';
+            }
+            
+            return 'lose';
+        }
+        
+        function updateScoreboard() {
+            winsDisplay.textContent = wins;
+            drawsDisplay.textContent = draws;
+            lossesDisplay.textContent = losses;
+        }
+        
+        function showShakeAnimation(callback) {
+            resultArea.innerHTML = `
+                <div class="choices-show">
+                    <div class="player-box">
+                        <h4>你</h4>
+                        <span class="choice-icon shake-animation">❓</span>
+                    </div>
+                    <span class="vs-text">VS</span>
+                    <div class="computer-box">
+                        <h4>电脑</h4>
+                        <span class="choice-icon shake-animation">❓</span>
+                    </div>
+                </div>
+            `;
+            
+            setTimeout(callback, 1500);
+        }
+        
+        function showResult(playerChoice, computerChoice, result) {
+            const playerIcon = choiceEmojis[playerChoice];
+            const computerIcon = choiceEmojis[computerChoice];
+            const playerName = choiceNames[playerChoice];
+            const computerName = choiceNames[computerChoice];
+            
+            let resultText, resultClass, glowClass;
+            
+            if (result === 'win') {
+                resultText = '🎉 恭喜你赢了！';
+                resultClass = 'win';
+                glowClass = 'glow-win';
+                wins++;
+            } else if (result === 'lose') {
+                resultText = '😢 很遗憾，你输了！';
+                resultClass = 'lose';
+                glowClass = 'glow-lose';
+                losses++;
+            } else {
+                resultText = '🤝 平局！';
+                resultClass = 'draw';
+                glowClass = 'glow-draw';
+                draws++;
+            }
+            
+            resultArea.innerHTML = `
+                <div class="choices-show">
+                    <div class="player-box ${glowClass} bounce-in">
+                        <h4>你</h4>
+                        <span class="choice-icon">${playerIcon}</span>
+                        <p style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 10px;">${playerName}</p>
+                    </div>
+                    <span class="vs-text">VS</span>
+                    <div class="computer-box ${glowClass} bounce-in">
+                        <h4>电脑</h4>
+                        <span class="choice-icon">${computerIcon}</span>
+                        <p style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 10px;">${computerName}</p>
+                    </div>
+                </div>
+                <div class="result-text ${resultClass} bounce-in">${resultText}</div>
+            `;
+            
+            updateScoreboard();
+            saveScores();
+        }
+        
+        function playGame(playerChoice) {
+            if (isPlaying) return;
+            
+            isPlaying = true;
+            
+            choiceButtons.forEach(btn => btn.style.pointerEvents = 'none');
+            
+            const computerChoice = getComputerChoice();
+            const result = determineWinner(playerChoice, computerChoice);
+            
+            showShakeAnimation(() => {
+                showResult(playerChoice, computerChoice, result);
+                isPlaying = false;
+                choiceButtons.forEach(btn => btn.style.pointerEvents = 'auto');
+            });
+        }
+        
+        function saveScores() {
+            localStorage.setItem('rpsScores', JSON.stringify({
+                wins,
+                losses,
+                draws
+            }));
+        }
+        
+        function loadScores() {
+            const saved = localStorage.getItem('rpsScores');
+            if (saved) {
+                const scores = JSON.parse(saved);
+                wins = scores.wins || 0;
+                losses = scores.losses || 0;
+                draws = scores.draws || 0;
+                updateScoreboard();
+            }
+        }
+        
+        function resetScores() {
+            if (confirm('确定要重置所有分数吗？')) {
+                wins = 0;
+                losses = 0;
+                draws = 0;
+                updateScoreboard();
+                saveScores();
+                resultArea.innerHTML = '<p style="color: var(--text-secondary);">选择石头、剪刀或布开始游戏</p>';
+            }
+        }
+        
+        choiceButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const choice = this.getAttribute('data-choice');
+                playGame(choice);
+            });
+        });
+        
+        resetBtn.addEventListener('click', resetScores);
+        
+        loadScores();
+    </script>
+</body>
+</html>

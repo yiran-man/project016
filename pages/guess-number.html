@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猜数字游戏</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .celebration {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+            overflow: hidden;
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: fall 3s linear forwards;
+        }
+        
+        @keyframes fall {
+            0% {
+                transform: translateY(-10px) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+        
+        .hint {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: var(--border-radius);
+            text-align: center;
+        }
+        
+        .hint.too-high {
+            background: rgba(233, 69, 96, 0.2);
+            color: var(--accent);
+        }
+        
+        .hint.too-low {
+            background: rgba(251, 191, 36, 0.2);
+            color: var(--warning);
+        }
+        
+        .hint.correct {
+            background: rgba(74, 222, 128, 0.2);
+            color: var(--success);
+        }
+        
+        .game-stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            padding: 15px;
+            background: var(--bg-secondary);
+            border-radius: var(--border-radius);
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-item .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--accent);
+        }
+        
+        .stat-item .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .input-group input {
+            flex: 1;
+        }
+        
+        @media (max-width: 768px) {
+            .input-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="../index.html" class="back-btn">← 返回主页</a>
+        
+        <div class="game-container animate-fadeIn">
+            <header style="text-align: center; padding: 20px;">
+                <h2 style="font-size: 2rem; margin-bottom: 10px;">🔢 猜数字游戏</h2>
+                <p style="color: var(--text-secondary);">猜一个1-100之间的数字</p>
+            </header>
+            
+            <div class="game-stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="attempts">0</div>
+                    <div class="stat-label">已猜次数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="best">--</div>
+                    <div class="stat-label">最佳记录</div>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <input type="number" id="guess-input" min="1" max="100" placeholder="输入1-100之间的数字">
+                <button class="btn" id="guess-btn">猜！</button>
+            </div>
+            
+            <div class="hint" id="hint"></div>
+            
+            <div class="controls">
+                <button class="btn btn-secondary" id="restart-btn">重新开始</button>
+            </div>
+            
+            <div id="history-section">
+                <h3 style="margin: 20px 0 10px; font-size: 1.1rem;">猜数历史</h3>
+                <div class="history-list" id="history-list"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="celebration" id="celebration"></div>
+    
+    <script>
+        let targetNumber;
+        let attempts;
+        let isGameOver;
+        let bestScore;
+        
+        const guessInput = document.getElementById('guess-input');
+        const guessBtn = document.getElementById('guess-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const hint = document.getElementById('hint');
+        const attemptsDisplay = document.getElementById('attempts');
+        const bestDisplay = document.getElementById('best');
+        const historyList = document.getElementById('history-list');
+        const celebration = document.getElementById('celebration');
+        
+        function initGame() {
+            targetNumber = Math.floor(Math.random() * 100) + 1;
+            attempts = 0;
+            isGameOver = false;
+            
+            guessInput.value = '';
+            guessInput.disabled = false;
+            guessBtn.disabled = false;
+            hint.textContent = '';
+            hint.className = 'hint';
+            attemptsDisplay.textContent = '0';
+            historyList.innerHTML = '';
+            
+            const savedBest = localStorage.getItem('guessNumberBest');
+            bestScore = savedBest ? parseInt(savedBest) : null;
+            bestDisplay.textContent = bestScore ? bestScore : '--';
+            
+            guessInput.focus();
+        }
+        
+        function makeGuess() {
+            if (isGameOver) return;
+            
+            const guess = parseInt(guessInput.value);
+            
+            if (isNaN(guess) || guess < 1 || guess > 100) {
+                showHint('请输入1-100之间的有效数字！', '');
+                guessInput.focus();
+                return;
+            }
+            
+            attempts++;
+            attemptsDisplay.textContent = attempts;
+            
+            addToHistory(guess);
+            
+            if (guess === targetNumber) {
+                handleCorrectGuess();
+            } else if (guess > targetNumber) {
+                showHint('太大了！再试试小一点的数字', 'too-high');
+                guessInput.classList.add('animate-shake');
+                setTimeout(() => guessInput.classList.remove('animate-shake'), 500);
+            } else {
+                showHint('太小了！再试试大一点的数字', 'too-low');
+                guessInput.classList.add('animate-shake');
+                setTimeout(() => guessInput.classList.remove('animate-shake'), 500);
+            }
+            
+            guessInput.value = '';
+            guessInput.focus();
+        }
+        
+        function showHint(text, type) {
+            hint.textContent = text;
+            hint.className = 'hint';
+            if (type) {
+                hint.classList.add(type);
+            }
+            hint.classList.add('animate-fadeIn');
+        }
+        
+        function addToHistory(guess) {
+            const result = guess > targetNumber ? '太大' : (guess < targetNumber ? '太小' : '正确');
+            const item = document.createElement('div');
+            item.className = 'history-item animate-fadeIn';
+            item.innerHTML = `
+                <span>第 ${attempts} 次: ${guess} → ${result}</span>
+            `;
+            historyList.insertBefore(item, historyList.firstChild);
+        }
+        
+        function handleCorrectGuess() {
+            isGameOver = true;
+            guessInput.disabled = true;
+            guessBtn.disabled = true;
+            
+            showHint(`🎉 恭喜你猜对了！答案就是 ${targetNumber}。你用了 ${attempts} 次猜中！`, 'correct');
+            hint.classList.add('animate-bounce');
+            
+            if (!bestScore || attempts < bestScore) {
+                bestScore = attempts;
+                localStorage.setItem('guessNumberBest', bestScore);
+                bestDisplay.textContent = bestScore;
+            }
+            
+            startCelebration();
+        }
+        
+        function startCelebration() {
+            const colors = ['#e94560', '#4ade80', '#fbbf24', '#60a5fa', '#c084fc'];
+            const confettiCount = 50;
+            
+            for (let i = 0; i < confettiCount; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    confetti.style.width = (Math.random() * 10 + 5) + 'px';
+                    confetti.style.height = confetti.style.width;
+                    celebration.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 4000);
+                }, i * 30);
+            }
+        }
+        
+        guessBtn.addEventListener('click', makeGuess);
+        
+        guessInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                makeGuess();
+            }
+        });
+        
+        restartBtn.addEventListener('click', initGame);
+        
+        initGame();
+    </script>
+</body>
+</html>
