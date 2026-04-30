@@ -355,7 +355,19 @@
             head.x += direction.x;
             head.y += direction.y;
             
-            if (checkCollision(head)) {
+            if (head.x < 0) {
+                head.x = gridCount - 1;
+            } else if (head.x >= gridCount) {
+                head.x = 0;
+            }
+            
+            if (head.y < 0) {
+                head.y = gridCount - 1;
+            } else if (head.y >= gridCount) {
+                head.y = 0;
+            }
+            
+            if (checkSelfCollision(head)) {
                 gameOver();
                 return;
             }
@@ -371,11 +383,7 @@
             draw();
         }
         
-        function checkCollision(head) {
-            if (head.x < 0 || head.x >= gridCount || head.y < 0 || head.y >= gridCount) {
-                return true;
-            }
-            
+        function checkSelfCollision(head) {
             for (let i = 0; i < snake.length; i++) {
                 if (snake[i].x === head.x && snake[i].y === head.y) {
                     return true;
