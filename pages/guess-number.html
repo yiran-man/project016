@@ -193,14 +193,17 @@
             
             addToHistory(guess);
             
+            const diff = Math.abs(guess - targetNumber);
+            const closeHint = diff <= 5 ? ' 🔥 很接近了！' : '';
+            
             if (guess === targetNumber) {
                 handleCorrectGuess();
             } else if (guess > targetNumber) {
-                showHint('太大了！再试试小一点的数字', 'too-high');
+                showHint('太大了！再试试小一点的数字' + closeHint, 'too-high');
                 guessInput.classList.add('animate-shake');
                 setTimeout(() => guessInput.classList.remove('animate-shake'), 500);
             } else {
-                showHint('太小了！再试试大一点的数字', 'too-low');
+                showHint('太小了！再试试大一点的数字' + closeHint, 'too-low');
                 guessInput.classList.add('animate-shake');
                 setTimeout(() => guessInput.classList.remove('animate-shake'), 500);
             }
